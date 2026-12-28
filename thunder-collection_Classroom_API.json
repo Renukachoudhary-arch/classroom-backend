@@ -1,0 +1,51 @@
+{
+  "client": "Thunder Client",
+  "collectionName": "Classroom API",
+  "dateExported": "2026-12-28T04:05:00.000Z",
+  "version": "1.2",
+  "folders": [],
+  "requests": [
+    {
+      "_id": "a1b2c3d4-1111-4aaa-8bbb-getsubjects001",
+      "colId": "c1a55r00-4a11-4c0d-9e01-classroomapi01",
+      "containerId": "",
+      "name": "GET subjects",
+      "url": "http://localhost:8000/api/subjects",
+      "method": "GET",
+      "sortNum": 10000,
+      "created": "2026-12-28T04:05:00.000Z",
+      "modified": "2026-12-28T04:05:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1b2c3d4-2222-4aaa-8bbb-getsearch0002",
+      "colId": "c1a55r00-4a11-4c0d-9e01-classroomapi01",
+      "containerId": "",
+      "name": "GET subjects search",
+      "url": "http://localhost:8000/api/subjects?search=data",
+      "method": "GET",
+      "sortNum": 20000,
+      "created": "2026-12-28T04:05:00.000Z",
+      "modified": "2026-12-28T04:05:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1b2c3d4-3333-4aaa-8bbb-gethealth0003",
+      "colId": "c1a55r00-4a11-4c0d-9e01-classroomapi01",
+      "containerId": "",
+      "name": "GET health",
+      "url": "http://localhost:8000/health",
+      "method": "GET",
+      "sortNum": 30000,
+      "created": "2026-12-28T04:05:00.000Z",
+      "modified": "2026-12-28T04:05:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    }
+  ]
+}

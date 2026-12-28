@@ -2,11 +2,13 @@ import "dotenv/config";
 import express from "express";
 
 import { checkDatabaseConnection } from "./db/index.js";
+import subjectsRouter from "./routes/subject.js";
 
 const app = express();
 const PORT = 8000;
 
 app.use(express.json());
+app.use("/api/subjects", subjectsRouter);
 
 app.get("/", (_req, res) => {
   res.send("Welcome to the classroom API");
