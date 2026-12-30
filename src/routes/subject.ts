@@ -107,4 +107,35 @@ router.get("/", async (req, res) => {
   }
 });
 
+router.get("/:id", async (req, res) => {
+  try {
+    const subjectId = parsePositiveInteger(req.params.id, 0);
+
+    if (subjectId === null || subjectId < 1) {
+      res.status(400).json({ error: "Invalid subject id" });
+      return;
+    }
+
+    const [subject] = await db
+      .select({
+        ...getTableColumns(subjects),
+        department: getTableColumns(departments),
+      })
+      .from(subjects)
+      .leftJoin(departments, eq(subjects.departmentId, departments.id))
+      .where(eq(subjects.id, subjectId))
+      .limit(1);
+
+    if (!subject) {
+      res.status(404).json({ error: "Subject not found" });
+      return;
+    }
+
+    res.status(200).json({ data: subject });
+  } catch (error) {
+    console.error("Error fetching subject:", error);
+    res.status(500).json({ error: "Failed to fetch subject" });
+  }
+});
+
 export default router;

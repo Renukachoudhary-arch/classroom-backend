@@ -1,4 +1,5 @@
 import "dotenv/config";
+import cors from "cors";
 import express from "express";
 
 import { checkDatabaseConnection } from "./db/index.js";
@@ -6,6 +7,29 @@ import subjectsRouter from "./routes/subject.js";
 
 const app = express();
 const PORT = 8000;
+
+const allowedOrigins = new Set(
+  [
+    process.env.FRONTEND_URL,
+    "http://localhost:5173",
+    "http://localhost:5174",
+  ].filter((value): value is string => Boolean(value)),
+);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(null, false);
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  }),
+);
 
 app.use(express.json());
 app.use("/api/subjects", subjectsRouter);
