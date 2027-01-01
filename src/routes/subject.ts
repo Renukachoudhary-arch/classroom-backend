@@ -1,58 +1,19 @@
 import express from "express";
-import { and, desc, eq, getTableColumns, ilike, or, sql } from "drizzle-orm";
+import { eq, ilike, or, and, desc, sql, getTableColumns } from "drizzle-orm";
 
 import { db } from "../db/index.js";
-import { departments, subjects } from "../db/schema/app.js";
+import { departments, subjects } from "../db/schema/index.js";
 
 const router = express.Router();
 
-const DEFAULT_PAGE = 1;
-const DEFAULT_LIMIT = 10;
-const MAX_LIMIT = 100;
-const MAX_PAGE = 10_000;
-
-const getQueryString = (value: unknown) =>
-  typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
-
-const parsePositiveInteger = (value: unknown, fallback: number) => {
-  if (value === undefined) {
-    return fallback;
-  }
-
-  if (typeof value !== "string" || value.trim() === "") {
-    return null;
-  }
-
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    return null;
-  }
-
-  return parsed;
-};
-
+// Get all subjects with optional search, department filter, and pagination
 router.get("/", async (req, res) => {
   try {
-    const search = getQueryString(req.query.search);
-    const department = getQueryString(req.query.department);
-    const currentPage = parsePositiveInteger(req.query.page, DEFAULT_PAGE);
-    const limitPerPage = parsePositiveInteger(req.query.limit, DEFAULT_LIMIT);
+    const { search, department, page = 1, limit = 10 } = req.query;
 
-    if (
-      currentPage === null ||
-      limitPerPage === null ||
-      currentPage > MAX_PAGE ||
-      limitPerPage > MAX_LIMIT
-    ) {
-      res.status(400).json({ error: "Invalid pagination values" });
-      return;
-    }
-
+    const currentPage = Math.max(1, +page);
+    const limitPerPage = Math.max(1, +limit);
     const offset = (currentPage - 1) * limitPerPage;
-    if (!Number.isSafeInteger(offset)) {
-      res.status(400).json({ error: "Invalid pagination values" });
-      return;
-    }
 
     const filterConditions = [];
 
@@ -60,8 +21,8 @@ router.get("/", async (req, res) => {
       filterConditions.push(
         or(
           ilike(subjects.name, `%${search}%`),
-          ilike(subjects.code, `%${search}%`),
-        ),
+          ilike(subjects.code, `%${search}%`)
+        )
       );
     }
 
@@ -72,23 +33,27 @@ router.get("/", async (req, res) => {
     const whereClause =
       filterConditions.length > 0 ? and(...filterConditions) : undefined;
 
+    // Count query MUST include the join
     const countResult = await db
       .select({ count: sql<number>`count(*)` })
       .from(subjects)
       .leftJoin(departments, eq(subjects.departmentId, departments.id))
       .where(whereClause);
 
-    const totalCount = Number(countResult[0]?.count ?? 0);
+    const totalCount = countResult[0]?.count ?? 0;
 
+    // Data query
     const subjectsList = await db
       .select({
         ...getTableColumns(subjects),
-        department: getTableColumns(departments),
+        department: {
+          ...getTableColumns(departments),
+        },
       })
       .from(subjects)
       .leftJoin(departments, eq(subjects.departmentId, departments.id))
       .where(whereClause)
-      .orderBy(desc(subjects.createdAt), desc(subjects.id))
+      .orderBy(desc(subjects.createdAt))
       .limit(limitPerPage)
       .offset(offset);
 
@@ -102,7 +67,7 @@ router.get("/", async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Error fetching subjects:", error);
+    console.error("GET /subjects error:", error);
     res.status(500).json({ error: "Failed to fetch subjects" });
   }
 });
