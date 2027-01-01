@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
-import aj from "../config/arcjet";
-import { RateLimitRole } from "../type";
+import aj from "../config/arcjet.js";
+import { RateLimitRole } from "../type.js";
 import { slidingWindow } from "@arcjet/node";
 import { ArcjetNodeRequest } from "@arcjet/node";
 
@@ -9,8 +9,9 @@ const securityMiddleware = async (req: Request, res: Response, next: NextFunctio
     if(process.env.NODE_ENV!== 'test') return next();
 
     try {
-        const role: RateLimitRole = res.user?.role ?? 'guest';
+        const role: RateLimitRole = req.user?.role ?? 'guest';
         let limit: number;
+        let message: string;
         switch (role) {
             case 'admin':
                 limit=20;
@@ -35,7 +36,7 @@ const securityMiddleware = async (req: Request, res: Response, next: NextFunctio
         )
 
         const arcjetRequest: ArcjetNodeRequest = {
-            header: req.headers,
+            headers: req.headers,
             method: req.method,
             url: req.originalUrl ?? req.url,
             socket: {remoteAddress: req.socket.remoteAddress ?? req.ip ?? '0.0.0.0'},

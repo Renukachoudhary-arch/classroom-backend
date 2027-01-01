@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import securityMiddleware from "./middleware/security.js";
 
 import { checkDatabaseConnection } from "./db/index.js";
 import subjectsRouter from "./routes/subject.js";
