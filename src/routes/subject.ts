@@ -1,15 +1,14 @@
 import express from "express";
-import { and, desc, eq, getTableColumns, ilike, or, sql } from "drizzle-orm";
+import { eq, ilike, or, and, desc, sql, getTableColumns } from "drizzle-orm";
 
 import { db } from "../db/index.js";
-import { departments, subjects } from "../db/schema/app.js";
+import { departments, subjects } from "../db/schema/index.js";
 
 const router = express.Router();
-
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
-const MAX_LIMIT = 100;
 const MAX_PAGE = 10_000;
+const MAX_LIMIT = 100;
 
 const getQueryString = (value: unknown) =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
@@ -24,19 +23,17 @@ const parsePositiveInteger = (value: unknown, fallback: number) => {
   }
 
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    return null;
-  }
-
-  return parsed;
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
+// Get all subjects with optional search, department filter, and pagination
 router.get("/", async (req, res) => {
   try {
+    const { page, limit } = req.query;
     const search = getQueryString(req.query.search);
     const department = getQueryString(req.query.department);
-    const currentPage = parsePositiveInteger(req.query.page, DEFAULT_PAGE);
-    const limitPerPage = parsePositiveInteger(req.query.limit, DEFAULT_LIMIT);
+    const currentPage = parsePositiveInteger(page, DEFAULT_PAGE);
+    const limitPerPage = parsePositiveInteger(limit, DEFAULT_LIMIT);
 
     if (
       currentPage === null ||
@@ -60,8 +57,8 @@ router.get("/", async (req, res) => {
       filterConditions.push(
         or(
           ilike(subjects.name, `%${search}%`),
-          ilike(subjects.code, `%${search}%`),
-        ),
+          ilike(subjects.code, `%${search}%`)
+        )
       );
     }
 
@@ -72,6 +69,7 @@ router.get("/", async (req, res) => {
     const whereClause =
       filterConditions.length > 0 ? and(...filterConditions) : undefined;
 
+    // Count query MUST include the join
     const countResult = await db
       .select({ count: sql<number>`count(*)` })
       .from(subjects)
@@ -80,10 +78,13 @@ router.get("/", async (req, res) => {
 
     const totalCount = Number(countResult[0]?.count ?? 0);
 
+    // Data query
     const subjectsList = await db
       .select({
         ...getTableColumns(subjects),
-        department: getTableColumns(departments),
+        department: {
+          ...getTableColumns(departments),
+        },
       })
       .from(subjects)
       .leftJoin(departments, eq(subjects.departmentId, departments.id))
@@ -102,7 +103,7 @@ router.get("/", async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Error fetching subjects:", error);
+    console.error("GET /subjects error:", error);
     res.status(500).json({ error: "Failed to fetch subjects" });
   }
 });

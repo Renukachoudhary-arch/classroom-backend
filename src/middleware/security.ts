@@ -1,21 +1,33 @@
 import { Request, Response, NextFunction } from "express";
+import { fromNodeHeaders } from "better-auth/node";
 import aj from "../config/arcjet.js";
-import { RateLimitRole } from "../type.js";
+import { auth } from "../lib/auth.js";
+import type { RateLimitRole } from "../type.js";
 import { slidingWindow } from "@arcjet/node";
 import { ArcjetNodeRequest } from "@arcjet/node";
 
 
 const securityMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-        if (process.env.NODE_ENV === 'test') return next();
+    if (process.env.NODE_ENV === "test") return next();
 
     try {
+        const { headers: authHeaders, response: session } = await auth.api.getSession({
+            headers: fromNodeHeaders(req.headers),
+            returnHeaders: true,
+        });
+        for (const cookie of authHeaders.getSetCookie()) {
+            res.append("Set-Cookie", cookie);
+        }
+        if (session) {
+            req.user = { role: session.user.role };
+        }
         const role: RateLimitRole = req.user?.role ?? 'guest';
         let limit: number;
         let message: string;
         switch (role) {
             case 'admin':
                 limit=20;
-                message='Admin request limit exceeded (20 per minute0. Slow down.';
+                message='Admin request limit exceeded (20 per minute). Slow down.';
                 break;
             case 'teacher':
             case 'student':

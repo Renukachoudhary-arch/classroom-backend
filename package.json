@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-        "start": "node dist/index.js",
+    "start": "node dist/index.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -19,6 +19,8 @@
     "@arcjet/inspect": "^1.17.0",
     "@arcjet/node": "^1.17.0",
     "@neondatabase/serverless": "^1.2.2",
+    "apminsight": "^5.7.2",
+    "better-auth": "^1.7.32",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",

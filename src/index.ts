@@ -1,21 +1,30 @@
 import "dotenv/config";
+import AgentAPI from "apminsight";
+import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
-import securityMiddleware from "./middleware/security.js";
+
 import { checkDatabaseConnection } from "./db/index.js";
+import { auth, frontendOrigin } from "./lib/auth.js";
+import securityMiddleware from "./middleware/security.js";
 import subjectsRouter from "./routes/subject.js";
+
+AgentAPI.config();
 
 const app = express();
 const PORT = Number(process.env.PORT || 8000);
 
-if (process.env.FRONTEND_URL) {
-  app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
-}
+app.use(cors({
+  origin: frontendOrigin,
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true,
+}));
+app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 app.use("/api/subjects", securityMiddleware, subjectsRouter);
 
 app.get("/", (_req, res) => {
-  res.send("Welcome to the classroom API");
+  res.send("Backend server is running!");
 });
 
 app.get("/health", async (_req, res) => {
@@ -28,15 +37,6 @@ app.get("/health", async (_req, res) => {
   }
 });
 
-async function start() {
-  await checkDatabaseConnection();
-  console.log("Connected to Neon");
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server listening on port ${PORT}`);
-  });
-}
-
-start().catch((error) => {
-  console.error("Failed to start server", error);
-  process.exit(1);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server listening on port ${PORT}`);
 });
