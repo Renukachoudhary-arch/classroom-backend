@@ -11,7 +11,13 @@ const securityMiddleware = async (req: Request, res: Response, next: NextFunctio
     if (process.env.NODE_ENV === "test") return next();
 
     try {
-        const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+        const { headers: authHeaders, response: session } = await auth.api.getSession({
+            headers: fromNodeHeaders(req.headers),
+            returnHeaders: true,
+        });
+        for (const cookie of authHeaders.getSetCookie()) {
+            res.append("Set-Cookie", cookie);
+        }
         if (session) {
             req.user = { role: session.user.role };
         }
