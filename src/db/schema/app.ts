@@ -10,6 +10,7 @@ import {
   unique,
   varchar,
 } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 
 import { user } from "./auth.js";
 

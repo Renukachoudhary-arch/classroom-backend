@@ -8,6 +8,8 @@ import { checkDatabaseConnection } from "./db/index.js";
 import { auth, frontendOrigin } from "./lib/auth.js";
 import securityMiddleware from "./middleware/security.js";
 import subjectsRouter from "./routes/subject.js";
+import usersRouter from "./routes/users.js";
+import classesRouter from "./routes/classes.js";
 
 AgentAPI.config();
 
@@ -20,8 +22,14 @@ app.use(cors({
   credentials: true,
 }));
 app.all("/api/auth/*splat", toNodeHandler(auth));
+
 app.use(express.json());
-app.use("/api/subjects", securityMiddleware, subjectsRouter);
+
+app.use("/api/subjects", subjectsRouter);
+app.use("/api/users", usersRouter);
+app.use("/api/classes", classesRouter);
+
+app.use(securityMiddleware);
 
 app.get("/", (_req, res) => {
   res.send("Backend server is running!");
