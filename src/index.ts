@@ -12,43 +12,31 @@ import subjectsRouter from "./routes/subject.js";
 AgentAPI.config();
 
 const app = express();
-const PORT = 8000;
+const PORT = Number(process.env.PORT || 8000);
 
-app.use(
-  cors({
-    origin: frontendOrigin,
-    methods: ["GET", "POST", "PUT", "DELETE"], // Specify allowed HTTP methods
-    credentials: true, // allow cookies
-  })
-);
-
+app.use(cors({
+  origin: frontendOrigin,
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true,
+}));
 app.all("/api/auth/*splat", toNodeHandler(auth));
-
 app.use(express.json());
+app.use("/api/subjects", securityMiddleware, subjectsRouter);
 
-app.use(securityMiddleware);
-
-app.use("/api/subjects", subjectsRouter);
-
-
-app.get("/", (req, res) => {
+app.get("/", (_req, res) => {
   res.send("Backend server is running!");
 });
 
 app.get("/health", async (_req, res) => {
   try {
     const database = await checkDatabaseConnection();
-    res.json({
-      ok: true,
-      database: "connected",
-      time: database?.now ?? null,
-    });
+    res.json({ ok: true, database: "connected", time: database?.now ?? null });
   } catch (error) {
     console.error("Database health check failed", error);
     res.status(500).json({ ok: false, database: "disconnected" });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server listening on port ${PORT}`);
 });
