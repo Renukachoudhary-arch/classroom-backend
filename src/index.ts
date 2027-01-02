@@ -4,6 +4,7 @@ import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
 
+import { checkDatabaseConnection } from "./db/index.js";
 import { auth, frontendOrigin } from "./lib/auth.js";
 import securityMiddleware from "./middleware/security.js";
 import subjectsRouter from "./routes/subject.js";
@@ -32,6 +33,20 @@ app.use("/api/subjects", subjectsRouter);
 
 app.get("/", (req, res) => {
   res.send("Backend server is running!");
+});
+
+app.get("/health", async (_req, res) => {
+  try {
+    const database = await checkDatabaseConnection();
+    res.json({
+      ok: true,
+      database: "connected",
+      time: database?.now ?? null,
+    });
+  } catch (error) {
+    console.error("Database health check failed", error);
+    res.status(500).json({ ok: false, database: "disconnected" });
+  }
 });
 
 app.listen(PORT, () => {

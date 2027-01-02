@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 
 import { db } from "../db/index.js";
-import { account, session, user, verification } from "../db/schema/auth.js";
+import { account, roleEnum, session, user, verification } from "../db/schema/auth.js";
 
 const frontendUrl = process.env.FRONTEND_URL;
 const frontend = frontendUrl && URL.canParse(frontendUrl) ? new URL(frontendUrl) : undefined;
@@ -28,4 +28,13 @@ export const auth = betterAuth({
   }),
   trustedOrigins: [frontendOrigin],
   emailAndPassword: { enabled: true },
+  user: {
+    additionalFields: {
+      role: {
+        type: roleEnum.enumValues,
+        defaultValue: "student",
+        input: false,
+      },
+    },
+  },
 });

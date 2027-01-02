@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
+import { fromNodeHeaders } from "better-auth/node";
 import aj from "../config/arcjet.js";
+import { auth } from "../lib/auth.js";
 import type { RateLimitRole } from "../type.js";
 import { slidingWindow } from "@arcjet/node";
 import { ArcjetNodeRequest } from "@arcjet/node";
@@ -9,6 +11,10 @@ const securityMiddleware = async (req: Request, res: Response, next: NextFunctio
     if (process.env.NODE_ENV === "test") return next();
 
     try {
+        const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+        if (session) {
+            req.user = { role: session.user.role };
+        }
         const role: RateLimitRole = req.user?.role ?? 'guest';
         let limit: number;
         let message: string;

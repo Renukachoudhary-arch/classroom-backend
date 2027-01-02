@@ -10,6 +10,9 @@ const DEFAULT_LIMIT = 10;
 const MAX_PAGE = 10_000;
 const MAX_LIMIT = 100;
 
+const getQueryString = (value: unknown) =>
+  typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
+
 const parsePositiveInteger = (value: unknown, fallback: number) => {
   if (value === undefined) {
     return fallback;
@@ -26,7 +29,9 @@ const parsePositiveInteger = (value: unknown, fallback: number) => {
 // Get all subjects with optional search, department filter, and pagination
 router.get("/", async (req, res) => {
   try {
-    const { search, department, page, limit } = req.query;
+    const { page, limit } = req.query;
+    const search = getQueryString(req.query.search);
+    const department = getQueryString(req.query.department);
     const currentPage = parsePositiveInteger(page, DEFAULT_PAGE);
     const limitPerPage = parsePositiveInteger(limit, DEFAULT_LIMIT);
 
