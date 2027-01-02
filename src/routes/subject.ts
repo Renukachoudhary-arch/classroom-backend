@@ -5,15 +5,46 @@ import { db } from "../db/index.js";
 import { departments, subjects } from "../db/schema/index.js";
 
 const router = express.Router();
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_PAGE = 10_000;
+const MAX_LIMIT = 100;
+
+const parsePositiveInteger = (value: unknown, fallback: number) => {
+  if (value === undefined) {
+    return fallback;
+  }
+
+  if (typeof value !== "string" || value.trim() === "") {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+};
 
 // Get all subjects with optional search, department filter, and pagination
 router.get("/", async (req, res) => {
   try {
-    const { search, department, page = 1, limit = 10 } = req.query;
+    const { search, department, page, limit } = req.query;
+    const currentPage = parsePositiveInteger(page, DEFAULT_PAGE);
+    const limitPerPage = parsePositiveInteger(limit, DEFAULT_LIMIT);
 
-    const currentPage = Math.max(1, +page);
-    const limitPerPage = Math.max(1, +limit);
+    if (
+      currentPage === null ||
+      limitPerPage === null ||
+      currentPage > MAX_PAGE ||
+      limitPerPage > MAX_LIMIT
+    ) {
+      res.status(400).json({ error: "Invalid pagination values" });
+      return;
+    }
+
     const offset = (currentPage - 1) * limitPerPage;
+    if (!Number.isSafeInteger(offset)) {
+      res.status(400).json({ error: "Invalid pagination values" });
+      return;
+    }
 
     const filterConditions = [];
 
@@ -40,7 +71,7 @@ router.get("/", async (req, res) => {
       .leftJoin(departments, eq(subjects.departmentId, departments.id))
       .where(whereClause);
 
-    const totalCount = countResult[0]?.count ?? 0;
+    const totalCount = Number(countResult[0]?.count ?? 0);
 
     // Data query
     const subjectsList = await db
@@ -53,7 +84,7 @@ router.get("/", async (req, res) => {
       .from(subjects)
       .leftJoin(departments, eq(subjects.departmentId, departments.id))
       .where(whereClause)
-      .orderBy(desc(subjects.createdAt))
+      .orderBy(desc(subjects.createdAt), desc(subjects.id))
       .limit(limitPerPage)
       .offset(offset);
 
