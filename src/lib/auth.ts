@@ -35,6 +35,11 @@ export const auth = betterAuth({
         defaultValue: "student",
         input: false,
       },
+      imageCldPubId: {
+        type: "string",
+        required: false,
+        input: true,
+      },
     },
   },
 });

@@ -27,7 +27,7 @@ const securityMiddleware = async (req: Request, res: Response, next: NextFunctio
         switch (role) {
             case 'admin':
                 limit=20;
-                message='Admin request limit exceeded (20 per minute0. Slow down.';
+                message='Admin request limit exceeded (20 per minute). Slow down.';
                 break;
             case 'teacher':
             case 'student':
